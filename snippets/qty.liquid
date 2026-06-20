@@ -1,0 +1,91 @@
+<div class="quantity-wrapper">
+
+  <button type="button" class="qty-btn">
+    -
+  </button>
+
+  <input 
+    type="number" 
+    name="quantity" 
+    value="1"
+    min="1"
+    class="qty-input"
+  >
+
+  <button type="button" class="qty-btn">
+    +
+  </button>
+
+</div>
+
+<script>
+  (function () {
+    var wrapper = document.querySelector('#product-form .quantity-wrapper');
+    if (!wrapper) return;
+
+    var minusBtn = wrapper.querySelector('.qty-btn:first-child');
+    var plusBtn = wrapper.querySelector('.qty-btn:last-child');
+    var qtyInput = wrapper.querySelector('.qty-input');
+    if (!minusBtn || !plusBtn || !qtyInput) return;
+
+    plusBtn.addEventListener('click', function () {
+      qtyInput.value = parseInt(qtyInput.value, 10) + 1;
+    });
+
+    minusBtn.addEventListener('click', function () {
+      if (parseInt(qtyInput.value, 10) > 1) {
+        qtyInput.value = parseInt(qtyInput.value, 10) - 1;
+      }
+    });
+  })();
+</script>
+<style>
+    /* QUANTITY INPUT DESIGN */
+
+.quantity-wrapper{
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  border: 1px solid #dcdcdc;
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+}
+
+.qty-btn{
+  width: 48px;
+  height: 48px;
+  border: none;
+  background: #f3f3f3;
+  font-size: 22px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.qty-btn:hover{
+  background: #e4e4e4;
+}
+
+.qty-input{
+  width: 70px;
+  height: 48px;
+  border: none;
+  outline: none;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+  background: white;
+}
+
+/* REMOVE INPUT ARROWS */
+
+.qty-input::-webkit-inner-spin-button,
+.qty-input::-webkit-outer-spin-button{
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.qty-input[type=number]{
+  -moz-appearance: textfield;
+}
+</style>

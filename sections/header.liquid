@@ -1,0 +1,235 @@
+<div
+  class="header__inner"
+  style="
+    --bg-color: {{ section.settings.bg_color }};
+    --text-color: {{ section.settings.text_color }};
+    --hover-color: {{ section.settings.hover_color }};
+    --border-color: {{ section.settings.border_color }};
+    --border-width: {{ section.settings.border_width }}px;
+    --border-style: {{ section.settings.border_style }};
+  "
+>
+  <div class="container">
+        
+        <!-- Logo -->
+        <a href="{{ routes.root_url }}" class="logo">
+            {%- if section.settings.logo == blank -%}
+                <h3>{{ shop.name }}</h3>
+            {%- else -%}
+                <img src="{{ section.settings.logo | image_url: width: section.settings.logo_max_width }}" 
+                     alt="{{ section.settings.logo.alt | default: shop.name }}" 
+                     style="max-width: {{ section.settings.logo_max_width }}px;"
+                     width="{{ section.settings.logo.width }}" 
+                     height="{{ section.settings.logo.height }}">
+            {%- endif -%}
+        </a>
+
+        <!-- Mega Menu -->
+        {% render 'maga-menu', menu_handle: section.settings.menu, section: section %}
+
+        <!-- Cart Icon -->
+        <a href="#" class="cart-icon open-cart-btn">
+            🛒
+            <span class="cart-count">{{ cart.item_count }}</span>
+        </a>
+
+  </div>
+</div>
+
+<style>
+/* Header section (outer tag is set in schema) */
+.header {
+    width: 100%;
+    position: relative;
+    z-index: 200;
+    overflow: visible;
+    background: var(--bg-color);
+    color: var(--text-color);
+    {%- if section.settings.show_border -%}
+    border-bottom: var(--border-width) var(--border-style) var(--border-color);
+    {%- else -%}
+    border-bottom: none;
+    {%- endif -%}
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    overflow: visible;
+}
+
+/* Logo */
+.logo {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-color);
+    display: flex;
+    align-items: center;
+}
+
+.logo img {
+    display: block;
+    height: auto;
+}
+
+/* Cart */
+.cart-icon {
+    position: relative;
+    font-size: 28px;
+    text-decoration: none;
+}
+
+.cart-count {
+    position: absolute;
+    top: -8px;
+    right: -12px;
+    width: 20px;
+    height: 20px;
+    background: var(--hover-color);
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+}
+</style>
+
+{% schema %}
+{
+  "name": "Header",
+  "tag": "header",
+  "class": "header",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "Logo image"
+    },
+    {
+      "type": "range",
+      "id": "logo_max_width",
+      "min": 50,
+      "max": 250,
+      "step": 10,
+      "default": 100,
+      "unit": "px",
+      "label": "Custom logo width"
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Menu",
+      "default": "main-menu"
+    },
+    {
+      "type": "header",
+      "content": "Mega menu promotion"
+    },
+    {
+      "type": "paragraph",
+      "content": "Add child links under a menu item to show the mega menu. Use 2 nested groups for titled columns, or flat child links split into 2 columns."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_mega_menu_promo",
+      "label": "Show promotion banner",
+      "default": true
+    },
+    {
+      "type": "image_picker",
+      "id": "mega_menu_promo_image",
+      "label": "Promotion image"
+    },
+    {
+      "type": "text",
+      "id": "mega_menu_promo_title",
+      "label": "Promotion title",
+      "default": "New arrivals"
+    },
+    {
+      "type": "text",
+      "id": "mega_menu_promo_text",
+      "label": "Promotion text",
+      "default": "Shop the latest products and exclusive deals."
+    },
+    {
+      "type": "url",
+      "id": "mega_menu_promo_link",
+      "label": "Promotion link"
+    },
+    {
+      "type": "text",
+      "id": "mega_menu_promo_button_label",
+      "label": "Promotion button label",
+      "default": "Shop now"
+    },
+    {
+      "type": "header",
+      "content": "Border"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_border",
+      "label": "Show bottom border",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "border_width",
+      "min": 0,
+      "max": 8,
+      "step": 1,
+      "default": 1,
+      "unit": "px",
+      "label": "Border width"
+    },
+    {
+      "type": "select",
+      "id": "border_style",
+      "label": "Border style",
+      "default": "solid",
+      "options": [
+        { "value": "solid", "label": "Solid" },
+        { "value": "dashed", "label": "Dashed" },
+        { "value": "dotted", "label": "Dotted" },
+        { "value": "double", "label": "Double" }
+      ]
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "Border color",
+      "default": "#eeeeee"
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "hover_color",
+      "label": "Hover/Accent color",
+      "default": "#ff6b35"
+    }
+  ]
+}
+{% endschema %}

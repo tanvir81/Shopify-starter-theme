@@ -1,0 +1,753 @@
+{{ 'splide.min.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'splide.min.js' | asset_url }}" defer></script>
+<section class="product-container">
+
+<!-- LEFT SIDE -->
+<div class="product-gallery">
+  <section id="main-carousel" class="splide" aria-label="My Awesome Gallery">
+  <div class="splide__track">
+    <ul class="splide__list">
+      {%- for media in product.media -%}
+        <li class="splide__slide" data-media-id="{{ media.id }}">
+          {%- assign slide_image = media.preview_image -%}
+          <img
+            src="{{ slide_image | image_url: width: 600 }}"
+            alt="{{ media.alt | escape }}"
+            width="{{ slide_image.width }}"
+            height="{{ slide_image.height }}"
+            loading="lazy"
+          >
+        </li>
+        {%-endfor-%}
+
+    </ul>
+  </div>
+</section>
+
+
+<ul id="thumbnails" class="thumbnails">
+  {%- for media in product.media -%}
+    <li class="thumbnail">
+      {%- assign thumb_image = media.preview_image -%}
+      <img
+        src="{{ thumb_image | image_url: width: 200 }}"
+        alt="{{ media.alt | escape }}"
+        width="{{ thumb_image.width }}"
+        height="{{ thumb_image.height }}"
+        loading="lazy"
+      >
+    </li>
+  {%-endfor-%}
+</ul>
+
+</div>
+
+<!-- RIGHT SIDE -->
+<div class="product-details">
+
+  <h1 class="product-title">{{ product.title }}</h1>
+
+  {%- assign current_variant = product.selected_or_first_available_variant -%}
+
+  <p class="product-price" id="product-price">
+    <span class="product-price__current">{{ current_variant.price | money_with_currency }}</span>
+    {%- if current_variant.compare_at_price > current_variant.price -%}
+      <span class="product-price__compare">{{ current_variant.compare_at_price | money_with_currency }}</span>
+    {%- endif -%}
+  </p>
+
+  <p class="product-availability" id="product-availability">
+    {%- if current_variant.available -%}
+      <span class="product-availability__in-stock">In stock</span>
+    {%- else -%}
+      <span class="product-availability__sold-out">Sold out</span>
+    {%- endif -%}
+  </p>
+
+  <p class="product-description">
+   {{ product.description }}
+  </p>
+
+  <!-- PRODUCT FORM -->
+  {% form 'product', product, id: 'product-form', class: 'product-form' %}
+    {%- unless product.has_only_default_variant -%}
+      <div class="product-variants" id="product-variants">
+        {%- for option in product.options_with_values -%}
+          <fieldset class="product-option" data-option-index="{{ forloop.index0 }}">
+            <legend class="product-option__label">
+              {{ option.name }}:
+              <span class="product-option__selected" data-option-selected>{{ option.selected_value }}</span>
+            </legend>
+            <div class="product-option__values">
+              {%- for value in option.values -%}
+                <button
+                  type="button"
+                  class="product-option__value{% if option.selected_value == value %} is-selected{% endif %}"
+                  data-value="{{ value | escape }}"
+                  aria-label="{{ option.name }}: {{ value | escape }}"
+                  {% if option.selected_value == value %}aria-pressed="true"{% else %}aria-pressed="false"{% endif %}
+                >
+                  {{ value }}
+                </button>
+              {%- endfor -%}
+            </div>
+          </fieldset>
+        {%- endfor -%}
+      </div>
+    {%- endunless -%}
+
+    <input type="hidden" name="id" id="variant-id" value="{{ current_variant.id }}">
+    {% render 'qty' %}
+    <button
+      type="submit"
+      class="add-to-cart-btn"
+      id="add-to-cart-btn"
+      name="add"
+      {% unless current_variant.available %}disabled{% endunless %}
+    >
+      {%- if current_variant.available -%}
+        Add to cart
+      {%- else -%}
+        Sold out
+      {%- endif -%}
+    </button>
+  {% endform %}
+
+
+<!-- Quantity -->
+
+{% comment %} <div class="quantity-wrapper">
+
+  <label for="quantity">Quantity</label>
+
+  <div class="quantity-box">
+
+    <button type="button" class="quantity-btn">
+      -
+    </button>
+
+    <input 
+      type="number" 
+      id="quantity"
+      name="quantity"
+      value="1" 
+      min="1"
+    >
+
+    <button type="button" class="quantity-btn">
+      +
+    </button>
+
+  </div>
+
+</div> {% endcomment %}
+
+<!-- Add To Cart Button -->
+
+
+
+
+
+</div>
+
+</section>
+
+<script type="application/json" id="product-json">
+  {{ product | json }}
+</script>
+
+<script type="application/json" id="variant-media-json">
+  {
+    {%- for variant in product.variants -%}
+      "{{ variant.id }}": {% if variant.featured_media %}{{ variant.featured_media.id }}{% else %}null{% endif %}{% unless forloop.last %},{% endunless %}
+    {%- endfor -%}
+  }
+</script>
+
+<script defer>
+document.addEventListener('DOMContentLoaded', function () {
+  var productData = JSON.parse(document.getElementById('product-json').textContent);
+  var variantMediaMap = JSON.parse(document.getElementById('variant-media-json').textContent);
+  var variants = productData.variants;
+  var productForm = document.getElementById('product-form');
+  var variantInput = document.getElementById('variant-id');
+  var priceEl = document.getElementById('product-price');
+  var availabilityEl = document.getElementById('product-availability');
+  var addToCartBtn = document.getElementById('add-to-cart-btn');
+  var optionFieldsets = document.querySelectorAll('.product-option');
+  var splide = null;
+  var thumbnails = document.getElementsByClassName('thumbnail');
+
+  function formatMoney(cents) {
+    if (window.Shopify && typeof window.Shopify.formatMoney === 'function') {
+      return window.Shopify.formatMoney(cents, {{ shop.money_format | json }});
+    }
+    return (cents / 100).toLocaleString(undefined, { style: 'currency', currency: {{ shop.currency | json }} });
+  }
+
+  function getSelectedOptions() {
+    var selected = [];
+    optionFieldsets.forEach(function (fieldset) {
+      var active = fieldset.querySelector('.product-option__value.is-selected');
+      selected.push(active ? active.dataset.value : '');
+    });
+    return selected;
+  }
+
+  function findVariant(selectedOptions) {
+    return variants.find(function (variant) {
+      return selectedOptions.every(function (value, index) {
+        return variant['option' + (index + 1)] === value;
+      });
+    });
+  }
+
+  function getMediaIndex(mediaId) {
+    if (!mediaId || !splide) return -1;
+    var slides = document.querySelectorAll('#main-carousel .splide__slide');
+    for (var i = 0; i < slides.length; i++) {
+      if (String(slides[i].dataset.mediaId) === String(mediaId)) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  function setActiveThumbnail(index) {
+    for (var t = 0; t < thumbnails.length; t++) {
+      thumbnails[t].classList.toggle('is-active', t === index);
+    }
+  }
+
+  function goToVariantMedia(variant) {
+    if (!variant || !splide) return;
+
+    var mediaId = variantMediaMap[String(variant.id)];
+    var slideIndex = getMediaIndex(mediaId);
+    if (slideIndex >= 0) {
+      splide.go(slideIndex);
+      setActiveThumbnail(slideIndex);
+    }
+  }
+
+  function updateOptionAvailability(selectedOptions) {
+    optionFieldsets.forEach(function (fieldset, optionIndex) {
+      var buttons = fieldset.querySelectorAll('.product-option__value');
+      buttons.forEach(function (button) {
+        var testOptions = selectedOptions.slice();
+        testOptions[optionIndex] = button.dataset.value;
+        var match = findVariant(testOptions);
+        button.disabled = !match || !match.available;
+        button.classList.toggle('is-unavailable', !match || !match.available);
+      });
+    });
+  }
+
+  function updateVariantUI(variant) {
+    if (!variant) {
+      if (priceEl) priceEl.innerHTML = '<span class="product-price__current">Unavailable</span>';
+      if (availabilityEl) availabilityEl.innerHTML = '<span class="product-availability__sold-out">Unavailable</span>';
+      if (variantInput) variantInput.value = '';
+      if (addToCartBtn) {
+        addToCartBtn.disabled = true;
+        addToCartBtn.textContent = 'Unavailable';
+      }
+      return;
+    }
+
+    if (priceEl) {
+      var priceHtml = '<span class="product-price__current">' + formatMoney(variant.price) + '</span>';
+      if (variant.compare_at_price && variant.compare_at_price > variant.price) {
+        priceHtml += '<span class="product-price__compare">' + formatMoney(variant.compare_at_price) + '</span>';
+      }
+      priceEl.innerHTML = priceHtml;
+    }
+
+    if (availabilityEl) {
+      availabilityEl.innerHTML = variant.available
+        ? '<span class="product-availability__in-stock">In stock</span>'
+        : '<span class="product-availability__sold-out">Sold out</span>';
+    }
+
+    if (variantInput) variantInput.value = variant.id;
+
+    if (addToCartBtn) {
+      addToCartBtn.disabled = !variant.available;
+      addToCartBtn.textContent = variant.available ? 'Add to cart' : 'Sold out';
+    }
+
+    goToVariantMedia(variant);
+  }
+
+  function onOptionChange() {
+    var selectedOptions = getSelectedOptions();
+    updateOptionAvailability(selectedOptions);
+    updateVariantUI(findVariant(selectedOptions));
+  }
+
+  optionFieldsets.forEach(function (fieldset) {
+    var selectedLabel = fieldset.querySelector('[data-option-selected]');
+    fieldset.querySelectorAll('.product-option__value').forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (button.disabled) return;
+
+        fieldset.querySelectorAll('.product-option__value').forEach(function (btn) {
+          btn.classList.remove('is-selected');
+          btn.setAttribute('aria-pressed', 'false');
+        });
+
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+
+        if (selectedLabel) selectedLabel.textContent = button.dataset.value;
+        onOptionChange();
+      });
+    });
+  });
+
+  if (typeof Splide !== 'undefined') {
+    splide = new Splide('#main-carousel', {
+      type: 'slide',
+      pagination: false,
+      arrows: true,
+      speed: 600,
+      easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+      waitForTransition: true,
+      width: 600,
+      height: 300,
+      cover: true,
+    });
+
+    splide.mount();
+
+    splide.on('moved', function () {
+      setActiveThumbnail(splide.index);
+    });
+
+    for (var i = 0; i < thumbnails.length; i++) {
+      (function (index) {
+        thumbnails[index].addEventListener('click', function () {
+          splide.go(index);
+          setActiveThumbnail(index);
+        });
+      })(i);
+    }
+
+    var initialVariant = findVariant(getSelectedOptions());
+    if (initialVariant) {
+      goToVariantMedia(initialVariant);
+    } else {
+      setActiveThumbnail(splide.index);
+    }
+  }
+
+  if (optionFieldsets.length) {
+    updateOptionAvailability(getSelectedOptions());
+  }
+
+  if (!productForm) return;
+
+  productForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+
+    if (!variantInput || !variantInput.value) {
+      alert('Please select an available variant.');
+      return;
+    }
+
+    var submitBtn = productForm.querySelector('.add-to-cart-btn');
+    var originalText = submitBtn ? submitBtn.textContent : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Adding…';
+    }
+
+    try {
+      var formData = new FormData(productForm);
+      var addUrl = (window.Shopify && window.Shopify.routes && window.Shopify.routes.root)
+        ? window.Shopify.routes.root + 'cart/add.js'
+        : '/cart/add.js';
+
+      var response = await fetch(addUrl, {
+        method: 'POST',
+        body: formData,
+      });
+
+      var data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.description || data.message || 'Could not add to cart');
+      }
+
+      if (typeof window.refreshCartDrawer === 'function') {
+        await window.refreshCartDrawer();
+      }
+
+      if (typeof window.openCartDrawer === 'function') {
+        window.openCartDrawer();
+      }
+    } catch (err) {
+      alert(err.message || 'Something went wrong. Please try again.');
+    } finally {
+      if (submitBtn) {
+        var currentVariant = findVariant(getSelectedOptions());
+        submitBtn.disabled = !(currentVariant && currentVariant.available);
+        submitBtn.textContent = originalText;
+      }
+    }
+  });
+});
+</script>
+<style>
+/* 
+*{
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body{
+  background: #f5f5f5;
+  padding: 50px 20px;
+} */
+
+.product-container{
+  max-width: 1200px;
+  margin: auto;
+  background: white;
+  border-radius: 20px;
+  padding: 40px;
+  display: flex;
+  gap: 50px;
+  flex-wrap: wrap;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+/* LEFT SIDE */
+
+.product-gallery{
+  flex: 1;
+  min-width: 300px;
+}
+
+#main-carousel .splide__arrow {
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 50%;
+  opacity: 1;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+#main-carousel .splide__arrow:hover {
+  background: #fff;
+}
+
+#main-carousel .splide__arrow svg {
+  fill: #111;
+}
+
+#main-carousel .splide__track {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.main-image img{
+  width: 100%;
+  border-radius: 16px;
+  display: block;
+}
+
+.thumbnail-gallery{
+  display: flex;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.thumbnail-gallery img{
+  width: 90px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: 0.3s;
+}
+
+.thumbnail-gallery img:hover{
+  border-color: black;
+}
+
+/* RIGHT SIDE */
+
+.product-details{
+  flex: 1;
+  min-width: 300px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.product-title{
+  font-size: 42px;
+  margin-bottom: 20px;
+  color: #111;
+}
+
+.product-price{
+  font-size: 30px;
+  color: #555;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.product-price__compare {
+  font-size: 22px;
+  color: #999;
+  text-decoration: line-through;
+}
+
+.product-availability {
+  margin-bottom: 20px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.product-availability__in-stock {
+  color: #2e7d32;
+}
+
+.product-availability__sold-out {
+  color: #c62828;
+}
+
+.product-variants {
+  margin-bottom: 24px;
+}
+
+.product-option {
+  border: none;
+  margin: 0 0 20px;
+  padding: 0;
+}
+
+.product-option__label {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: #111;
+  margin-bottom: 12px;
+}
+
+.product-option__selected {
+  font-weight: 500;
+  color: #666;
+}
+
+.product-option__values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.product-option__value {
+  min-width: 48px;
+  padding: 10px 16px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #fff;
+  color: #111;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.product-option__value:hover:not(:disabled) {
+  border-color: #111;
+}
+
+.product-option__value.is-selected {
+  background: #111;
+  border-color: #111;
+  color: #fff;
+}
+
+.product-option__value.is-unavailable {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.product-option__value:disabled {
+  cursor: not-allowed;
+}
+
+.product-description{
+  font-size: 17px;
+  line-height: 1.7;
+  color: #666;
+  margin-bottom: 35px;
+}
+
+.add-to-cart-btn{
+  width: 100%;
+  padding: 16px 35px;
+  border: none;
+  background: black;
+  color: white;
+  font-size: 18px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.add-to-cart-btn:hover{
+  background: #333;
+  transform: translateY(-3px);
+}
+
+@media(max-width: 768px){
+
+  .product-container{
+    padding: 25px;
+  }
+
+  .product-title{
+    font-size: 32px;
+  }
+
+  .product-price{
+    font-size: 26px;
+  }
+
+  .thumbnail-gallery{
+    justify-content: center;
+  }
+
+}
+/* PRODUCT FORM */
+
+.product-form{
+  margin-top: 20px;
+}
+
+/* QUANTITY */
+
+.quantity-wrapper{
+  margin-bottom: 30px;
+}
+
+.quantity-wrapper label{
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 15px;
+  color: #111;
+}
+
+.quantity-box{
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+}
+
+.quantity-btn{
+  width: 50px;
+  height: 50px;
+  border: none;
+  background: #f3f3f3;
+  font-size: 24px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.quantity-btn:hover{
+  background: #e5e5e5;
+}
+
+.quantity-box input{
+  width: 70px;
+  height: 50px;
+  border: none;
+  outline: none;
+  text-align: center;
+  font-size: 18px;
+}
+
+/* REMOVE INPUT ARROWS */
+
+.quantity-box input::-webkit-inner-spin-button,
+.quantity-box input::-webkit-outer-spin-button{
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.quantity-box input[type=number]{
+  -moz-appearance: textfield;
+}
+
+/* ADD TO CART BUTTON */
+
+.add-to-cart-btn{
+  padding: 16px 35px;
+  border: none;
+  background: black;
+  color: white;
+  font-size: 18px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.add-to-cart-btn:hover{
+  background: #333;
+  transform: translateY(-3px);
+}
+.add-to-cart-btn:disabled {
+  background: #999;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.add-to-cart-btn:disabled:hover {
+  background: #999;
+  transform: none;
+}
+
+.thumbnails {
+  display: flex;
+  margin: 1rem auto 0;
+  padding: 0;
+  justify-content: center;
+}
+
+
+.thumbnail {
+  width: 70px;
+  height: 70px;
+  overflow: hidden;
+  list-style: none;
+  margin: 0 0.2rem;
+  cursor: pointer;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.thumbnail.is-active {
+  border-color: #111;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.thumbnail img {
+  width: 100%;
+  height: auto;
+}
+</style>

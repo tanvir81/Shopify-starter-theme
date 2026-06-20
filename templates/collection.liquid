@@ -1,0 +1,337 @@
+{%- paginate collection.products by 12 -%}
+
+<section class="collection-page">
+  <div class="collection-page__inner">
+
+    <header class="collection-page__header">
+      {%- if collection.image -%}
+        <div class="collection-page__banner">
+          <img
+            src="{{ collection.image | image_url: width: 1200 }}"
+            alt="{{ collection.title | escape }}"
+            width="{{ collection.image.width }}"
+            height="{{ collection.image.height }}"
+            loading="eager"
+          >
+        </div>
+      {%- endif -%}
+
+      <h1 class="collection-page__title">{{ collection.title }}</h1>
+
+      {%- if collection.description != blank -%}
+        <div class="collection-page__description rte">
+          {{ collection.description }}
+        </div>
+      {%- endif -%}
+
+      <p class="collection-page__count">
+        {{ collection.products_count }}
+        {%- if collection.products_count == 1 -%}
+          product
+        {%- else -%}
+          products
+        {%- endif -%}
+      </p>
+    </header>
+
+    {%- if collection.products.size > 0 -%}
+      <div class="collection-page__grid">
+        {%- for product in collection.products -%}
+          <article class="collection-page__card">
+            <a href="{{ product.url }}" class="collection-page__card-link">
+              <div class="collection-page__image">
+                {%- if product.featured_image -%}
+                  {%- assign product_image = product.featured_image -%}
+                  <img
+                    src="{{ product_image | image_url: width: 300 }}"
+                    alt="{{ product.featured_image.alt | default: product.title | escape }}"
+                    width="300"
+                    height="300"
+                    loading="lazy"
+                  >
+                {%- else -%}
+                  <div class="collection-page__placeholder" aria-hidden="true">
+                    {{ 'product-1' | placeholder_svg_tag }}
+                  </div>
+                {%- endif -%}
+              </div>
+
+              <div class="collection-page__info">
+                <h2 class="collection-page__product-title">{{ product.title }}</h2>
+                <p class="collection-page__price">{{ product.price | money_with_currency }}</p>
+              </div>
+            </a>
+          </article>
+        {%- endfor -%}
+      </div>
+
+      {%- if paginate.pages > 1 -%}
+        <nav class="collection-page__pagination" aria-label="Collection pagination">
+          {%- if paginate.previous -%}
+            <a href="{{ paginate.previous.url }}" class="collection-page__pagination-btn">
+              Previous
+            </a>
+          {%- else -%}
+            <span class="collection-page__pagination-btn collection-page__pagination-btn--disabled">Previous</span>
+          {%- endif -%}
+
+          <ul class="collection-page__pagination-list">
+            {%- for part in paginate.parts -%}
+              <li>
+                {%- if part.is_link -%}
+                  <a href="{{ part.url }}" class="collection-page__pagination-num">{{ part.title }}</a>
+                {%- elsif part.title == paginate.current_page -%}
+                  <span class="collection-page__pagination-num collection-page__pagination-num--current" aria-current="page">
+                    {{ part.title }}
+                  </span>
+                {%- else -%}
+                  <span class="collection-page__pagination-ellipsis">{{ part.title }}</span>
+                {%- endif -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+
+          {%- if paginate.next -%}
+            <a href="{{ paginate.next.url }}" class="collection-page__pagination-btn">
+              Next
+            </a>
+          {%- else -%}
+            <span class="collection-page__pagination-btn collection-page__pagination-btn--disabled">Next</span>
+          {%- endif -%}
+        </nav>
+      {%- endif -%}
+
+    {%- else -%}
+      <p class="collection-page__empty">No products found in this collection.</p>
+    {%- endif -%}
+
+  </div>
+</section>
+
+<style>
+  .collection-page {
+    padding: 48px 20px 72px;
+    background: #f8f8f8;
+  }
+
+  .collection-page__inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .collection-page__header {
+    margin-bottom: 40px;
+    text-align: center;
+  }
+
+  .collection-page__banner {
+    margin-bottom: 28px;
+    border-radius: 18px;
+    overflow: hidden;
+    max-height: 320px;
+  }
+
+  .collection-page__banner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .collection-page__title {
+    font-size: clamp(28px, 4vw, 42px);
+    color: #111;
+    margin-bottom: 12px;
+  }
+
+  .collection-page__description {
+    max-width: 720px;
+    margin: 0 auto 12px;
+    color: #666;
+    line-height: 1.7;
+    font-size: 16px;
+  }
+
+  .collection-page__count {
+    color: #888;
+    font-size: 14px;
+  }
+
+  .collection-page__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 24px;
+  }
+
+  .collection-page__card {
+    background: #fff;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .collection-page__card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+  }
+
+  .collection-page__card-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .collection-page__image {
+    width: 100%;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .collection-page__image img {
+    width: 300px;
+    height: 300px;
+    object-fit: contain;
+    transition: transform 0.35s ease;
+  }
+
+  .collection-page__card:hover .collection-page__image img {
+    transform: scale(1.06);
+  }
+
+  .collection-page__placeholder {
+    width: 300px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f0f0f0;
+  }
+
+  .collection-page__placeholder svg {
+    width: 80%;
+    height: 80%;
+  }
+
+  .collection-page__info {
+    padding: 20px;
+  }
+
+  .collection-page__product-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #111;
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+
+  .collection-page__price {
+    font-size: 17px;
+    color: #666;
+    font-weight: 500;
+  }
+
+  .collection-page__empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: #666;
+    font-size: 18px;
+  }
+
+  .collection-page__pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 48px;
+  }
+
+  .collection-page__pagination-list {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .collection-page__pagination-btn,
+  .collection-page__pagination-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    background: #fff;
+    color: #111;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .collection-page__pagination-btn:hover,
+  .collection-page__pagination-num:hover {
+    background: #111;
+    border-color: #111;
+    color: #fff;
+  }
+
+  .collection-page__pagination-btn--disabled,
+  .collection-page__pagination-btn--disabled:hover {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: #f5f5f5;
+    border-color: #e5e5e5;
+    color: #999;
+  }
+
+  .collection-page__pagination-num--current {
+    background: #111;
+    border-color: #111;
+    color: #fff;
+  }
+
+  .collection-page__pagination-ellipsis {
+    padding: 0 6px;
+    color: #999;
+  }
+
+  @media (max-width: 600px) {
+    .collection-page {
+      padding: 32px 16px 56px;
+    }
+
+    .collection-page__image {
+      height: 260px;
+    }
+
+    .collection-page__image img,
+    .collection-page__placeholder {
+      width: 260px;
+      height: 260px;
+    }
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var paginationLinks = document.querySelectorAll('.collection-page__pagination a');
+
+    paginationLinks.forEach(function (link) {
+      link.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  });
+</script>
+
+{%- endpaginate -%}

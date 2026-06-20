@@ -1,0 +1,181 @@
+<section class="featured-collection">
+
+<div class="section-header">
+  <h2>{{ section.settings.title }}</h2>
+  <a href="#" class="view-all-btn">View All</a>
+</div>
+
+<div class="product-grid">
+
+{% for collection_product in section.settings.featured_collection.products %}
+  <div class="product-card">
+    <div class="product-image">
+        <img
+          src="{{ collection_product.featured_image | image_url: width: 300 }}"
+          alt="{{ collection_product.title | escape }}"
+          width="300"
+          height="300"
+          loading="lazy"
+        >
+      </div>
+
+    <div class="product-info">
+      <h3 class="product-title">{{ collection_product.title }}</h3>
+      <p class="product-price">{{ collection_product.price | money }}</p>
+      <a href="{{ collection_product.url }}" class="add-cart-btn">View Product</a>
+    </div>
+  </div>
+
+  {% endfor %}
+ 
+</div>
+
+</section>
+
+<style>
+    *{
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body{
+      background: #f8f8f8;
+      padding: 60px 20px;
+    }
+
+    .featured-collection{
+      padding-top: 60px;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .section-header{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .section-header h2{
+      font-size: 36px;
+      color: #111;
+    }
+
+    .view-all-btn{
+      text-decoration: none;
+      color: white;
+      background: black;
+      padding: 12px 24px;
+      border-radius: 30px;
+      transition: 0.3s;
+    }
+
+    .view-all-btn:hover{
+      background: #333;
+    }
+
+    .product-grid{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 25px;
+    }
+
+    .product-card{
+      background: white;
+      border-radius: 18px;
+      overflow: hidden;
+      transition: 0.3s ease;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    .product-card:hover{
+      transform: translateY(-8px);
+    }
+
+    .product-image{
+      width: 100%;
+      height: 300px;
+      overflow: hidden;
+    }
+
+    .product-image img{
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: 0.4s;
+    }
+
+    .product-card:hover img{
+      transform: scale(1.08);
+    }
+
+    .product-info{
+      padding: 20px;
+    }
+
+    .product-title{
+      font-size: 20px;
+      margin-bottom: 10px;
+      color: #111;
+    }
+
+    .product-price{
+      font-size: 18px;
+      color: #666;
+      margin-bottom: 15px;
+    }
+
+    .add-cart-btn{
+      display: inline-block;
+      text-decoration: none;
+      background: #111;
+      color: white;
+      padding: 10px 18px;
+      border-radius: 8px;
+      transition: 0.3s;
+    }
+
+    .add-cart-btn:hover{
+      background: #444;
+    }
+
+    @media(max-width: 600px){
+      .section-header h2{
+        font-size: 28px;
+      }
+
+      .product-image{
+        height: 250px;
+      }
+    }
+  </style>
+
+{% schema %}
+{
+    "name": "Featured Collection",
+    "settings": [
+      {
+        "type": "text",
+        "id": "title",
+        "label": "Title",
+        "default": "Featured Collection"
+      },
+      {
+        "type": "collection",
+        "id": "featured_collection",
+        "label": "Collection"
+        
+      }
+       
+        ],
+        "presets": [
+            {
+                "name": "Featured Collection"
+            }
+        ]
+}
+{% endschema %}

@@ -1,0 +1,4 @@
+{"sessionId":"415af9","location":"product.liquid:defer-top","message":"gallery defer script entered","data":{},"timestamp":1778808008202,"hypothesisId":"H4","runId":"pre-fix"}
+{"sessionId":"415af9","location":"product.liquid:dom-ready-callback","message":"addEventListener callback ran","data":{},"timestamp":1778808008268,"hypothesisId":"H2","runId":"pre-fix"}
+{"sessionId":"415af9","location":"product.liquid:defer-top","message":"gallery defer script entered","data":{},"timestamp":1778808028611,"hypothesisId":"H4","runId":"pre-fix"}
+{"sessionId":"415af9","location":"product.liquid:dom-ready-callback","message":"addEventListener callback ran","data":{},"timestamp":1778808028643,"hypothesisId":"H2","runId":"pre-fix"}

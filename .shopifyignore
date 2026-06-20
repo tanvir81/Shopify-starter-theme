@@ -1,0 +1,2 @@
+# Prevent local defaults from overwriting customizer saves on the dev theme.
+config/settings_data.json

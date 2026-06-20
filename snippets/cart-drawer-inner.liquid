@@ -1,0 +1,62 @@
+{% if cart.empty? %}
+  <p class="cart-empty-message">Your cart is empty</p>
+  <a href="{{ routes.root_url }}">Back to shopping</a>
+{% else %}
+  <div class="cart-items">
+    {%- for item in cart.items -%}
+      <div class="cart-item" data-line-key="{{ item.key }}">
+        <img
+          src="{{ item.image | image_url: width: 300 }}"
+          alt="{{ item.title | escape }}"
+          width="90"
+          height="90"
+          loading="lazy"
+        >
+
+        <div class="cart-item-info">
+          <h3 class="cart-item-title">{{ item.product.title }}</h3>
+          {% unless item.variant.title == 'Default Title' %}
+            <p class="cart-item-variant">{{ item.variant.title }}</p>
+          {% endunless %}
+          <p class="cart-item-price">{{ item.final_line_price | money_with_currency }}</p>
+
+          <div class="quantity-box">
+            <button type="button" class="qty-btn" aria-label="Decrease quantity">-</button>
+            <input
+              type="number"
+              value="{{ item.quantity }}"
+              min="1"
+              class="qty-input"
+              aria-label="Quantity"
+              readonly
+            >
+            <button type="button" class="qty-btn" aria-label="Increase quantity">+</button>
+          
+          </div>
+          <button
+            type="button"
+            class="remove-btn"
+            data-line-key="{{ item.key }}"
+            aria-label="Remove {{ item.product.title | escape }}"
+          >
+            Remove
+          </button>
+         
+        </div>
+     
+      </div>
+     
+
+    {%- endfor -%}
+  </div>
+
+  <div class="cart-footer">
+    <div class="subtotal">
+      <span>Subtotal</span>
+      <span class="cart-subtotal-value">{{ cart.total_price | money_with_currency }}</span>
+    </div>
+
+    <a href="{{ routes.cart_url }}" class="checkout-btn checkout-btn--view-cart">View cart</a>
+    <a href="{{ routes.checkout_url }}" class="checkout-btn">Proceed to checkout</a>
+  </div>
+{% endif %}
